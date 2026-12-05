@@ -316,4 +316,31 @@ describe("coreLlmProviders and getModel", () => {
       cleanup();
     }
   });
+
+  it("uses chat completions for every openai model when OPENAI_USE_CHAT_COMPLETIONS is set", async () => {
+    vi.stubEnv("OPENAI_BASE_URL", "http://localhost:4000/v1");
+    vi.stubEnv("OPENAI_USE_CHAT_COMPLETIONS", "true");
+    const { getModel, cleanup } = await loadFresh();
+    try {
+      expect(getModel("gpt-4o-mini", "openai").provider).toBe("openai.chat");
+      expect(getModel("my-local-model", "openai").provider).toBe("openai.chat");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps the Responses API when OPENAI_USE_CHAT_COMPLETIONS is empty or false", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "test-key");
+    for (const value of ["", "false"]) {
+      vi.stubEnv("OPENAI_USE_CHAT_COMPLETIONS", value);
+      const { getModel, cleanup } = await loadFresh();
+      try {
+        expect(getModel("gpt-4o-mini", "openai").provider).toBe(
+          "openai.responses",
+        );
+      } finally {
+        cleanup();
+      }
+    }
+  });
 });

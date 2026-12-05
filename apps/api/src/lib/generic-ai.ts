@@ -58,7 +58,10 @@ export const coreLlmProviders: ReadonlyArray<LlmProvider> = Object.freeze([
         throw usOnlyUnavailable(options?.feature);
       }
       const client = getOpenAIClient();
-      return modelName.startsWith("o3-mini")
+      // o3-mini returns empty text via the Responses API, and many
+      // OpenAI-compatible backends only implement Chat Completions.
+      return config.OPENAI_USE_CHAT_COMPLETIONS ||
+        modelName.startsWith("o3-mini")
         ? client.chat(modelName)
         : client(modelName);
     },
